@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050a1a">
 <title>Para ti, Ibeth 🎄</title>
+<meta name="claude:search" content="Animated Christmas greeting card. A point-cloud Christmas tree blooms on a snowy night sky, gets a gold star, a red garland, gifts and ornaments, then a cream card with an illustrated sunflower bouquet and a holiday message appears. A replay button restarts the animation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -15,7 +16,7 @@
   #dim{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(3,6,15,.25),rgba(3,6,15,.6));opacity:0;transition:opacity 1.2s ease;pointer-events:none}
   #dim.on{opacity:1}
 
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:none}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));pointer-events:none}
   #card{
     pointer-events:auto;
     width:min(420px,100%);
