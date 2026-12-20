@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a1a">
+<title>Para ti, Ibeth 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#03060f;-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #dim{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(3,6,15,.25),rgba(3,6,15,.6));opacity:0;transition:opacity 1.2s ease;pointer-events:none}
+  #dim.on{opacity:1}
+
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:none}
+  #card{
+    pointer-events:auto;
+    width:min(420px,100%);
+    max-height:calc(100% - 70px);
+    overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    background:linear-gradient(160deg,#fffaf0 0%,#fbf0d6 55%,#f3e2b8 100%);
+    border-radius:22px;
+    border:1px solid rgba(201,160,72,.45);
+    box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 6px rgba(255,248,230,.08),inset 0 0 40px rgba(214,175,90,.18);
+    padding:22px 26px 26px;
+    text-align:center;
+    color:#4a3726;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    opacity:0;transform:scale(.82) translateY(14px);
+    visibility:hidden;
+  }
+  #card::-webkit-scrollbar{display:none}
+  #card.show{visibility:visible;animation:cardIn 1.3s cubic-bezier(.2,.9,.25,1.12) forwards}
+  @keyframes cardIn{
+    0%{opacity:0;transform:scale(.82) translateY(14px)}
+    60%{opacity:1}
+    100%{opacity:1;transform:scale(1) translateY(0)}
+  }
+  #card svg{width:min(210px,62%);height:auto;display:block;margin:0 auto 6px;filter:drop-shadow(0 6px 8px rgba(120,80,20,.18))}
+  .show .stagger{animation:up .9s ease both}
+  .stagger{opacity:0}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .kicker{font-size:12px;letter-spacing:.28em;font-weight:600;color:#a27a2e;margin-top:4px}
+  h1{font-family:"Great Vibes","Brush Script MT",cursive;font-weight:400;font-size:clamp(44px,12vw,58px);line-height:1.05;color:#7a4b16;margin:4px 0 6px}
+  .line{height:1px;width:58%;margin:6px auto 14px;background:linear-gradient(90deg,transparent,#c9a048,transparent);position:relative}
+  .line::after{content:"✦";position:absolute;left:50%;top:50%;transform:translate(-50%,-55%);font-size:11px;color:#c9a048;background:#fbf0d6;padding:0 6px}
+  .msg{font-size:clamp(17px,4.6vw,19px);line-height:1.5;color:#4a3726}
+  .msg p+p{margin-top:10px}
+  .firma{font-family:"Great Vibes","Brush Script MT",cursive;font-size:clamp(30px,8vw,36px);color:#b8892e;margin-top:14px;
+    background:linear-gradient(90deg,#a87520,#e0b84f,#a87520);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+  #again{
+    position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));
+    z-index:10;border:1px solid rgba(255,230,170,.5);
+    background:rgba(20,26,48,.72);color:#ffeec7;
+    font:600 15px/1 system-ui,-apple-system,"Segoe UI",sans-serif;
+    padding:12px 18px;border-radius:999px;cursor:pointer;
+    box-shadow:0 6px 20px rgba(0,0,0,.4);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;pointer-events:none
+  }
+  #again.on{opacity:1;transform:none;pointer-events:auto}
+  #again:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="dim"></div>
+
+<div id="wrap">
+  <div id="card" role="dialog" aria-label="Tarjeta de Navidad">
+    <svg id="bouquet" viewBox="0 0 240 250" aria-hidden="true"></svg>
+    <div class="kicker stagger" style="animation-delay:.5s">CON UN RAMO DE GIRASOLES</div>
+    <h1 class="stagger" style="animation-delay:.7s">Para ti, Ibeth</h1>
+    <div class="line stagger" style="animation-delay:.85s"></div>
+    <div class="msg stagger" style="animation-delay:1s">
+      <p>Ibeth, te dejo este detallito para que cierres el año con una sonrisa 😊 Me alegra poder escribirte, aunque sea un ratito, y admiro lo mucho que trabajas y todo lo que estás logrando. Que tengas una Navidad tranquila y llena de cosas bonitas.</p>
+      <p>Feliz Navidad 🎄</p>
+    </div>
+    <div class="firma stagger" style="animation-delay:1.3s">Con cariño, Jos.</div>
+  </div>
+</div>
+
+<button id="again" type="button">↻ Ver de nuevo</button>
+
+<script>
+(() => {
+'use strict';
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const card = document.getElementById('card');
+const dim = document.getElementById('dim');
+const again = document.getElementById('again');
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeBack = t => { const c = 1.7; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; };
+
+/* ---------- Timeline (seconds) ---------- */
+const T = {
+  skirt: [0, 1.2],
+  star: 4.5,
+  garland: [5, 7],
+  gifts: [5.5, 7],
+  orn: [6.5, 9],
+  card: 10
+};
+
+/* ---------- State ---------- */
+let W = 0, H = 0, DPR = 1;
+let L = {};             // layout
+let pts = [], orns = [], snow = [], stars = [], orbs = [];
+let skirtCanvas = null, glowSprite = null, orbSprite = null;
+let t0 = performance.now(), cardShown = false;
+
+/* ---------- Geometry (normalized, recomputed into pixels on resize) ---------- */
+const TIERS = 6;
+function profile(u) { // radius factor along height u: 0 = base, 1 = tip
+  const tier = (u * TIERS) % 1;
+  return Math.pow(1 - u, 0.92) * (0.76 + 0.24 * (1 - tier));
+}
+
+function buildTree() {
+  pts = [];
+  const N = 2500;
+  const greens = ['#1d6e30', '#2a8c3e', '#36a64b', '#155c26', '#47b85a', '#2f9a47', '#0f4d1f'];
+  for (let i = 0; i < N; i++) {
+    const u = 1 - Math.sqrt(Math.random());           // more near base
+    const a = Math.random() * Math.PI * 2;
+    const r = 0.45 + 0.57 * Math.pow(Math.random(), 0.4); // biased to surface
+    const spark = Math.random() < 0.1;
+    // distance from the core (axis, ~35% height) for the "bloom" order
+    const d = Math.hypot(r * profile(u) * 1.1, (u - 0.32) * 1.0);
+    pts.push({
+      u, a, r, spark,
+      col: spark ? (Math.random() < .5 ? '#eaffef' : '#c8f5d2') : greens[(Math.random() * greens.length) | 0],
+      s: spark ? rnd(1.8, 2.6) : rnd(2, 3.4),
+      delay: d * 2.95 + Math.random() * 0.5,
+      fall: rnd(8, 26),
+      tw: Math.random() * 6.28
+    });
+  }
+  // back to front
+  pts.sort((p, q) => Math.sin(p.a) - Math.sin(q.a));
+
+  orns = [];
+  const oc = [['#ff4a4a', '#9b0d14'], ['#ffd35a', '#a8740c'], ['#ff8fc4', '#b0346e'], ['#5aa8ff', '#1a4fa0'], ['#b07cff', '#5a2aa8']];
+  let tries = 0;
+  while (orns.length < 34 && tries++ < 3000) {
+    const u = rnd(0.04, 0.82);
+    const a = rnd(0.15, Math.PI - 0.15);                 // front hemisphere
+    const ok = orns.every(o => Math.hypot((o.a - a) * profile(u) * 0.55, o.u - u) > 0.07);
+    if (!ok) continue;
+    const c = oc[(Math.random() * oc.length) | 0];
+    orns.push({ u, a, c, size: rnd(0.75, 1.15), delay: 0 });
+  }
+  orns.forEach(o => o.delay = rnd(0, (T.orn[1] - T.orn[0]) - 0.6));
+  orns.sort((p, q) => Math.sin(p.a) - Math.sin(q.a));
+}
+
+function buildSky() {
+  stars = [];
+  const n = Math.round(Math.min(220, (W * H) / 5000));
+  for (let i = 0; i < n; i++) stars.push({ x: Math.random(), y: Math.random(), r: rnd(.4, 1.3), ph: Math.random() * 6.28, sp: rnd(.8, 2.4) });
+  orbs = [];
+  const hues = ['rgba(120,160,255,', 'rgba(255,200,120,', 'rgba(160,120,255,', 'rgba(120,230,200,', 'rgba(255,140,170,'];
+  for (let i = 0; i < 9; i++) orbs.push({
+    x: Math.random(), y: Math.random(), r: rnd(40, 110), c: hues[i % hues.length],
+    vx: rnd(-.006, .006), vy: rnd(-.005, .005), ph: Math.random() * 6.28, a: rnd(.08, .18)
+  });
+  snow = [];
+  const sn = Math.round(Math.min(170, 60 + (W * H) / 9000));
+  for (let i = 0; i < sn; i++) snow.push(newFlake(true));
+}
+function newFlake(anywhere) {
+  return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: rnd(.8, 2.8), vy: rnd(18, 55), ph: Math.random() * 6.28, sw: rnd(8, 26), a: rnd(.45, .95) };
+}
+
+function layout() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  const portrait = H > W;
+  const th = Math.min(H * (portrait ? 0.56 : 0.66), W * 1.25);
+  const R = Math.min(th * 0.42, W * (portrait ? 0.35 : 0.4));
+  L = {
+    cx: W / 2,
+    baseY: H * (portrait ? 0.68 : 0.8),
+    th, R,
+    tilt: 0.2,
+    ps: Math.max(0.9, Math.min(1.9, th / 360)) // point size scale
+  };
+  L.skirt = { x: L.cx, y: L.baseY + R * 0.06, rx: R * 1.32, ry: R * 0.3 };
+  buildSkirt();
+  buildSprites();
+  buildSky();
+}
+
+/* project a point on the cone into screen space */
+function proj(u, a, r) {
+  const rad = r * profile(u) * L.R;
+  return {
+    x: L.cx + Math.cos(a) * rad,
+    y: L.baseY - u * L.th + Math.sin(a) * rad * L.tilt,
+    z: Math.sin(a)
+  };
+}
+
+/* ---------- Pre-rendered sprites ---------- */
+function buildSprites() {
+  glowSprite = document.createElement('canvas');
+  glowSprite.width = glowSprite.height = 128;
+  let g = glowSprite.getContext('2d');
+  let gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,240,170,1)');
+  gr.addColorStop(0.25, 'rgba(255,210,90,.55)');
+  gr.addColorStop(1, 'rgba(255,190,60,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+
+  orbSprite = document.createElement('canvas');
+  orbSprite.width = orbSprite.height = 128;
+  g = orbSprite.getContext('2d');
+  gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(.55, 'rgba(255,255,255,.45)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+}
+
+function buildSkirt() {
+  const s = L.skirt, pad = 6;
+  skirtCanvas = document.createElement('canvas');
+  const w = Math.ceil(s.rx * 2 + pad * 2), h = Math.ceil(s.ry * 2 + pad * 2);
+  skirtCanvas.width = Math.ceil(w * DPR); skirtCanvas.height = Math.ceil(h * DPR);
+  const g = skirtCanvas.getContext('2d');
+  g.scale(DPR, DPR);
+  const cx = w / 2, cy = h / 2;
+  g.save();
+  g.beginPath(); g.ellipse(cx, cy, s.rx, s.ry, 0, 0, Math.PI * 2); g.clip();
+  const gr = g.createRadialGradient(cx, cy - s.ry * .3, 0, cx, cy, s.rx);
+  gr.addColorStop(0, '#f3f5f8'); gr.addColorStop(.6, '#c9ced8'); gr.addColorStop(1, '#8e95a3');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  // dotted texture like the video
+  const step = Math.max(3, s.rx / 42);
+  for (let y = cy - s.ry; y < cy + s.ry; y += step * .7) {
+    for (let x = cx - s.rx; x < cx + s.rx; x += step) {
+      const v = 200 + Math.random() * 55 | 0;
+      g.fillStyle = `rgba(${v},${v},${v + 5},${rnd(.35, .8)})`;
+      g.fillRect(x + rnd(-1, 1), y + rnd(-1, 1), step * .55, step * .4);
+    }
+  }
+  g.restore();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.ellipse(cx, cy, s.rx - 1, s.ry - 1, 0, 0, Math.PI * 2); g.stroke();
+  skirtCanvas._w = w; skirtCanvas._h = h;
+}
+
+/* ---------- Drawing ---------- */
+function drawBackground(t) {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0b1838'); bg.addColorStop(.55, '#060c22'); bg.addColorStop(1, '#020409');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // bokeh orbs
+  for (const o of orbs) {
+    const x = ((o.x + o.vx * t) % 1 + 1) % 1 * W;
+    const y = ((o.y + o.vy * t) % 1 + 1) % 1 * H;
+    ctx.globalAlpha = o.a * (0.7 + 0.3 * Math.sin(t * .6 + o.ph));
+    drawTinted(o.c, x, y, o.r);
+  }
+  ctx.globalAlpha = 1;
+
+  // twinkling stars
+  ctx.fillStyle = '#fff';
+  for (const s of stars) {
+    ctx.globalAlpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+    ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+  }
+  ctx.globalAlpha = 1;
+}
+// cached colored orb sprites
+const tintCache = {};
+function drawTinted(c, x, y, r) {
+  let sp = tintCache[c];
+  if (!sp) {
+    sp = document.createElement('canvas'); sp.width = sp.height = 128;
+    const g = sp.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, c + '1)'); gr.addColorStop(.5, c + '.5)'); gr.addColorStop(1, c + '0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    tintCache[c] = sp;
+  }
+  ctx.drawImage(sp, x - r, y - r, r * 2, r * 2);
+}
+
+function drawSkirt(t) {
+  const k = easeOut(clamp01((t - T.skirt[0]) / (T.skirt[1] - T.skirt[0])));
+  if (k <= 0) return;
+  ctx.globalAlpha = k;
+  const w = skirtCanvas._w, h = skirtCanvas._h;
+  ctx.drawImage(skirtCanvas, L.skirt.x - w / 2, L.skirt.y - h / 2, w, h);
+  ctx.globalAlpha = 1;
+}
+
+function drawTreeBody(t) { // soft dark-green silhouette for density
+  const k = clamp01((t - 1) / 3.5);
+  if (k <= 0) return;
+  ctx.globalAlpha = k * 0.75;
+  const g = ctx.createLinearGradient(L.cx - L.R, 0, L.cx + L.R, 0);
+  g.addColorStop(0, '#062a10'); g.addColorStop(.5, '#0f4a1d'); g.addColorStop(1, '#062a10');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  const n = 60;
+  for (let i = 0; i <= n; i++) { const u = i / n * 0.98; ctx.lineTo(L.cx - profile(u) * L.R * 0.9, L.baseY - u * L.th); }
+  for (let i = n; i >= 0; i--) { const u = i / n * 0.98; ctx.lineTo(L.cx + profile(u) * L.R * 0.9, L.baseY - u * L.th); }
+  for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; ctx.lineTo(L.cx + Math.cos(a) * L.R * 0.9, L.baseY + Math.sin(a) * L.R * 0.9 * L.tilt); }
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function drawTree(t) {
+  const ps = L.ps;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const k = (t - p.delay) / 0.75;
+    if (k <= 0) continue;
+    const e = k >= 1 ? 1 : easeOut(k);
+    const q = proj(p.u, p.a, p.r);
+    const depth = 0.5 + 0.5 * q.z;                   // 0 back .. 1 front
+    let a = e * (0.45 + 0.55 * depth);
+    if (p.spark) a *= 0.55 + 0.45 * Math.sin(t * 3 + p.tw);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.col;
+    const s = p.s * ps * (0.8 + 0.3 * depth);
+    ctx.fillRect(q.x - s / 2, q.y - s / 2 - (1 - e) * p.fall, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function garlandPoint(s) { // s 0 (top) .. 1 (bottom)
+  const u = 0.9 - s * 0.86;
+  const a = s * Math.PI * 2 * 4.5 + 0.6;
+  return proj(u, a, 1.02);
+}
+function drawGarland(t, front) {
+  const k = clamp01((t - T.garland[0]) / (T.garland[1] - T.garland[0]));
+  if (k <= 0) return;
+  const step = 0.0025, lw = Math.max(1.6, 2.6 * L.ps);
+  ctx.lineCap = 'round';
+  ctx.lineWidth = lw;
+  let prev = garlandPoint(0);
+  for (let s = step; s <= k; s += step) {
+    const p = garlandPoint(s);
+    const isFront = p.z > 0;
+    if (isFront === front) {
+      ctx.strokeStyle = front ? '#e3202e' : 'rgba(150,20,30,.55)';
+      ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    prev = p;
+  }
+  // gold beads
+  for (let s = 0.012; s <= k; s += 0.028) {
+    const p = garlandPoint(s);
+    if ((p.z > 0) !== front) continue;
+    ctx.fillStyle = front ? '#ffd24d' : 'rgba(180,140,40,.5)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, lw * 0.95, 0, Math.PI * 2); ctx.fill();
+  }
+  // shiny highlight on front red line
+  if (front) {
+    ctx.lineWidth = lw * 0.35; ctx.strokeStyle = 'rgba(255,150,150,.55)';
+    prev = garlandPoint(0);
+    ctx.beginPath();
+    for (let s = step; s <= k; s += step) {
+      const p = garlandPoint(s);
+      if (p.z > 0 && prev.z > 0) { ctx.moveTo(prev.x, prev.y - lw * .25); ctx.lineTo(p.x, p.y - lw * .25); }
+      prev = p;
+    }
+    ctx.stroke();
+  }
+}
+
+function starPath(x, y, R, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const ang = -Math.PI / 2 + i * Math.PI / 5;
+    const rad = i % 2 ? r : R;
+    ctx.lineTo(x + Math.cos(ang) * rad, y + Math.sin(ang) * rad);
+  }
+  ctx.closePath();
+}
+function drawStar(t) {
+  const k = clamp01((t - T.star) / 0.8);
+  if (k <= 0) return;
+  const e = easeBack(k);
+  const x = L.cx, y = L.baseY - L.th - L.R * 0.02;
+  const R = L.R * 0.13 * e;
+  const pulse = 1 + 0.08 * Math.sin(t * 2.4);
+  ctx.globalAlpha = k * 0.9;
+  const gs = R * 5.2 * pulse;
+  ctx.drawImage(glowSprite, x - gs / 2, y - gs / 2, gs, gs);
+  ctx.globalAlpha = k;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate((1 - e) * -1.2); ctx.translate(-x, -y);
+  starPath(x, y, R, R * 0.45);
+  const sg = ctx.createLinearGradient(x, y - R, x, y + R);
+  sg.addColorStop(0, '#fff3b0'); sg.addColorStop(.5, '#ffcf3a'); sg.addColorStop(1, '#d48c0e');
+  ctx.fillStyle = sg; ctx.fill();
+  ctx.lineWidth = Math.max(1, R * 0.06); ctx.strokeStyle = '#fff6c8'; ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+const GIFTS = [
+  { x: -0.95, y: 0.04, w: 0.30, h: 0.28, body: '#2f64d8', dark: '#1c3f94', rib: '#ffd24d', d: 0 },
+  { x: -0.42, y: 0.20, w: 0.26, h: 0.24, body: '#e03535', dark: '#951c1c', rib: '#fff1c9', d: 0.35 },
+  { x: 0.48, y: 0.18, w: 0.28, h: 0.30, body: '#8a4fd6', dark: '#552a91', rib: '#ffd24d', d: 0.7 },
+  { x: 0.98, y: 0.02, w: 0.24, h: 0.22, body: '#2fa65a', dark: '#1b6a37', rib: '#ff5b5b', d: 1.0 }
+];
+function drawGifts(t) {
+  for (const g of GIFTS) {
+    const k = clamp01((t - T.gifts[0] - g.d) / 0.6);
+    if (k <= 0) continue;
+    const e = easeOut(k);
+    const R = L.R;
+    const w = g.w * R, h = g.h * R;
+    const x = L.cx + g.x * R - w / 2;
+    const y = L.baseY + g.y * R - h + (1 - e) * R * 0.25;
+    ctx.globalAlpha = e;
+    // shadow
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h, w * 0.6, h * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    // body
+    const bg = ctx.createLinearGradient(x, 0, x + w, 0);
+    bg.addColorStop(0, g.body); bg.addColorStop(1, g.dark);
+    ctx.fillStyle = bg; ctx.fillRect(x, y + h * 0.18, w, h * 0.82);
+    // lid
+    const lh = h * 0.2;
+    ctx.fillStyle = g.body; ctx.fillRect(x - w * 0.06, y + h * 0.06, w * 1.12, lh);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x - w * 0.06, y + h * 0.06, w * 1.12, lh * 0.35);
+    // ribbons
+    ctx.fillStyle = g.rib;
+    const rw = w * 0.14;
+    ctx.fillRect(x + w / 2 - rw / 2, y + h * 0.06, rw, h * 0.94);
+    ctx.fillRect(x, y + h * 0.55 - rw / 2, w, rw);
+    // bow
+    const bx = x + w / 2, by = y + h * 0.06, bs = w * 0.22;
+    ctx.beginPath(); ctx.ellipse(bx - bs * 0.75, by - bs * 0.35, bs * 0.8, bs * 0.45, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx + bs * 0.75, by - bs * 0.35, bs * 0.8, bs * 0.45, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.beginPath(); ctx.arc(bx, by - bs * 0.1, bs * 0.32, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = g.rib;
+    ctx.beginPath(); ctx.arc(bx, by - bs * 0.15, bs * 0.28, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawOrnaments(t) {
+  const base = Math.max(4, L.R * 0.052);
+  for (const o of orns) {
+    const k = clamp01((t - T.orn[0] - o.delay) / 0.55);
+    if (k <= 0) continue;
+    const e = easeBack(k);
+    const q = proj(o.u, o.a, 1.03);
+    const r = base * o.size * e * (0.85 + 0.25 * q.z);
+    if (r <= 0.3) continue;
+    ctx.globalAlpha = k;
+    // soft glow
+    ctx.globalAlpha = k * 0.35;
+    drawTinted(o.c === undefined ? 'rgba(255,255,255,' : hexToRgbaPrefix(o.c[0]), q.x, q.y, r * 2.4);
+    ctx.globalAlpha = k;
+    // sphere
+    const g = ctx.createRadialGradient(q.x - r * .35, q.y - r * .4, r * .1, q.x, q.y, r);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.25, o.c[0]); g.addColorStop(1, o.c[1]);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill();
+    // cap
+    ctx.fillStyle = '#d9b25a';
+    ctx.fillRect(q.x - r * .28, q.y - r * 1.12, r * .56, r * .3);
+  }
+  ctx.globalAlpha = 1;
+}
+const rgbaCache = {};
+function hexToRgbaPrefix(h) {
+  if (rgbaCache[h]) return rgbaCache[h];
+  const n = parseInt(h.slice(1), 16);
+  return rgbaCache[h] = `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},`;
+}
+
+let lastT = 0;
+function drawSnow(t) {
+  const dt = Math.min(0.05, Math.max(0, t - lastT)); lastT = t;
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < snow.length; i++) {
+    const f = snow[i];
+    f.y += f.vy * dt;
+    const x = f.x + Math.sin(t * 0.9 + f.ph) * f.sw;
+    if (f.y > H + 10) { snow[i] = newFlake(false); continue; }
+    ctx.globalAlpha = f.a;
+    ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function frame(now) {
+  const t = (now - t0) / 1000;
+  drawBackground(t);
+  drawSkirt(t);
+  drawGarland(t, false);
+  drawTreeBody(t);
+  drawTree(t);
+  drawGarland(t, true);
+  drawOrnaments(t);
+  drawGifts(t);
+  drawStar(t);
+  drawSnow(t);
+
+  if (!cardShown && t >= T.card) {
+    cardShown = true;
+    card.classList.add('show');
+    dim.classList.add('on');
+    again.classList.add('on');
+  }
+  requestAnimationFrame(frame);
+}
+
+function restart() {
+  card.classList.remove('show');
+  dim.classList.remove('on');
+  again.classList.remove('on');
+  void card.offsetWidth;          // reset CSS animations
+  card.scrollTop = 0;
+  buildTree();
+  t0 = performance.now(); lastT = 0; cardShown = false;
+}
+again.addEventListener('click', restart);
+
+let rz;
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 120); });
+
+/* ---------- Sunflower bouquet (SVG) ---------- */
+function buildBouquet() {
+  const svg = document.getElementById('bouquet');
+  const NS = 'http://www.w3.org/2000/svg';
+  let out = `
+  <defs>
+    <radialGradient id="seed" cx="45%" cy="40%" r="60%">
+      <stop offset="0" stop-color="#7a4a1e"/><stop offset=".6" stop-color="#4b2a10"/><stop offset="1" stop-color="#2c1806"/>
+    </radialGradient>
+    <linearGradient id="petal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe25a"/><stop offset="1" stop-color="#f6a81c"/>
+    </linearGradient>
+    <linearGradient id="petal2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb52e"/><stop offset="1" stop-color="#e07a0c"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3f8a2f"/><stop offset="1" stop-color="#2a6420"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6cb64a"/><stop offset="1" stop-color="#2e7027"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6d77a"/><stop offset=".5" stop-color="#d7a738"/><stop offset="1" stop-color="#a87520"/>
+    </linearGradient>
+  </defs>`;
+  // stems converging at the tie point (120,190)
+  out += `
+  <g fill="none" stroke="url(#stem)" stroke-linecap="round">
+    <path d="M70 92 C 85 140, 108 170, 116 245" stroke-width="6"/>
+    <path d="M120 62 C 118 120, 120 170, 121 245" stroke-width="6.5"/>
+    <path d="M172 96 C 158 140, 132 172, 126 245" stroke-width="6"/>
+  </g>`;
+  // leaves
+  const leaf = (x, y, rot, s) =>
+    `<path transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" d="M0 0 C 12 -14, 34 -14, 46 0 C 34 10, 12 10, 0 0 Z" fill="url(#leaf)"/>
+     <path transform="translate(${x} ${y}) rotate(${rot}) scale(${s})" d="M2 0 L 42 0" stroke="#2a5f22" stroke-width="1" fill="none" opacity=".6"/>`;
+  out += leaf(96, 150, 200, 0.95) + leaf(140, 152, -20, 0.95) + leaf(84, 128, 215, 0.7) + leaf(156, 130, -35, 0.7) + leaf(112, 175, 235, 0.6) + leaf(128, 176, -55, 0.6);
+
+  const flower = (cx, cy, r, rot) => {
+    let s = `<g transform="translate(${cx} ${cy}) rotate(${rot})">`;
+    const n = 18;
+    for (let i = 0; i < n; i++) {            // back petals (orange)
+      const a = (360 / n) * i + 360 / n / 2;
+      s += `<ellipse cx="0" cy="${-r * 0.95}" rx="${r * 0.2}" ry="${r * 0.55}" fill="url(#petal2)" transform="rotate(${a})"/>`;
+    }
+    for (let i = 0; i < n; i++) {            // front petals (yellow)
+      const a = (360 / n) * i;
+      s += `<ellipse cx="0" cy="${-r * 0.88}" rx="${r * 0.19}" ry="${r * 0.52}" fill="url(#petal)" stroke="#e59a17" stroke-width=".6" transform="rotate(${a})"/>`;
+    }
+    s += `<circle r="${r * 0.55}" fill="url(#seed)"/>`;
+    // seed texture (phyllotaxis)
+    const cnt = 70, golden = 137.508 * Math.PI / 180;
+    for (let i = 1; i < cnt; i++) {
+      const rr = r * 0.5 * Math.sqrt(i / cnt), a = i * golden;
+      s += `<circle cx="${(Math.cos(a) * rr).toFixed(2)}" cy="${(Math.sin(a) * rr).toFixed(2)}" r="${(r * 0.035).toFixed(2)}" fill="${i % 3 ? '#2a1606' : '#8b5a24'}" opacity=".85"/>`;
+    }
+    s += `<circle r="${r * 0.55}" fill="none" stroke="#2a1606" stroke-width="1.2"/></g>`;
+    return s;
+  };
+  out += flower(70, 88, 34, 10) + flower(172, 92, 34, -8) + flower(120, 58, 38, 0);
+
+  // golden bow tying the bouquet
+  out += `
+  <g transform="translate(120 196)">
+    <path d="M-16 -4 L 16 -4 L 15 8 L -15 8 Z" fill="url(#gold)"/>
+    <path d="M0 0 C -14 -18, -36 -14, -32 0 C -30 10, -12 6, 0 2 Z" fill="url(#gold)" stroke="#a87520" stroke-width=".8"/>
+    <path d="M0 0 C 14 -18, 36 -14, 32 0 C 30 10, 12 6, 0 2 Z" fill="url(#gold)" stroke="#a87520" stroke-width=".8"/>
+    <path d="M-3 4 C -8 18, -14 28, -20 36 L -12 36 C -6 26, -2 16, 0 6 Z" fill="url(#gold)"/>
+    <path d="M3 4 C 8 18, 14 28, 20 36 L 12 36 C 6 26, 2 16, 0 6 Z" fill="url(#gold)"/>
+    <circle r="6" fill="#c8952c" stroke="#f6d77a" stroke-width="1"/>
+  </g>`;
+  svg.innerHTML = out;
+}
+
+buildBouquet();
+layout();
+buildTree();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
