@@ -5,16 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Para ti, Ibeth 🎄</title>
-<meta name="claude:search" content="Animated Christmas greeting card. A Christmas tree drawn in ASCII-style terminal characters blooms on a black starry sky, gets a gold star, a red garland, gifts and ornaments, then a cream card with an illustrated sunflower bouquet and a holiday message appears. A replay button restarts the animation.">
+<meta name="claude:search" content="Animated Christmas greeting card. A Christmas tree drawn in ASCII-style terminal characters blooms on a black starry sky, gets a gold star, a red garland, gifts and ornaments, then a pixel-art envelope appears; tapping it opens it and reveals a cream card with an illustrated sunflower bouquet and a holiday message. A replay button restarts the animation.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Press+Start+2P&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{width:100%;height:100%;overflow:hidden;background:#000;-webkit-tap-highlight-color:transparent}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block}
   #dim{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(3,6,15,.25),rgba(3,6,15,.6));opacity:0;transition:opacity 1.2s ease;pointer-events:none}
   #dim.on{opacity:1}
+  #dim.deep{background:radial-gradient(ellipse at center,rgba(0,0,0,.45),rgba(0,0,0,.78))}
 
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));pointer-events:none}
   #card{
@@ -64,12 +65,35 @@
     opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;pointer-events:none
   }
   #again.on{opacity:1;transform:none;pointer-events:auto}
+
+  #envwrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:5}
+  #env{width:min(260px,66vw);pointer-events:none;opacity:0;visibility:hidden;cursor:pointer;text-align:center;border:0;background:none;-webkit-tap-highlight-color:transparent;outline:none}
+  #env.show{pointer-events:auto;visibility:visible;animation:envIn .7s steps(7) forwards}
+  #env:focus-visible canvas{outline:3px dashed #ffd23c;outline-offset:6px}
+  @keyframes envIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+  #envc{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;
+    filter:drop-shadow(0 0 18px rgba(255,210,120,.35));margin:0 auto}
+  #env.show:not(.opening) #envc{animation:bob 1.6s steps(4) infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .hint{display:inline-block;font:11px/1.6 "Press Start 2P",ui-monospace,monospace;color:#ffeec7;margin-top:16px;padding:10px 14px;background:#1c0f08;border:3px solid #e7b443;box-shadow:4px 4px 0 #7a2a10;letter-spacing:.05em;text-shadow:2px 2px 0 #7a2a10}
+  .hint b{font-weight:400;animation:blink 1.1s steps(2) infinite}
+  .hint small{display:block;font-size:8px;color:#e7b443;margin-top:6px;text-shadow:none}
+  #env.opening .hint{visibility:hidden}
+  @keyframes blink{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){#env.show:not(.opening) #envc,.hint b{animation:none}}
   #again:active{transform:scale(.95)}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="dim"></div>
+
+<div id="envwrap">
+  <div id="env" role="button" tabindex="0" aria-label="Abrir la carta">
+    <canvas id="envc" width="64" height="60"></canvas>
+    <div class="hint"><b>▶ TOCA PARA ABRIR</b><small>una carta para ti</small></div>
+  </div>
+</div>
 
 <div id="wrap">
   <div id="card" role="dialog" aria-label="Tarjeta de Navidad">
@@ -463,18 +487,106 @@ function frame(now) {
 
   if (!cardShown && t >= T.card) {
     cardShown = true;
-    card.classList.add('show'); dim.classList.add('on'); again.classList.add('on');
+    envBox.classList.add('show'); dim.classList.add('on', 'deep');
   }
   requestAnimationFrame(frame);
 }
 
 function restart() {
-  card.classList.remove('show'); dim.classList.remove('on'); again.classList.remove('on');
+  card.classList.remove('show'); dim.classList.remove('on', 'deep'); again.classList.remove('on');
+  envBox.classList.remove('show', 'opening'); envOpening = false; envP = 0; drawEnvelope(0);
   void card.offsetWidth; card.scrollTop = 0;
   buildOrnaments();
   t0 = performance.now(); lastT = 0; cardShown = false;
 }
 again.addEventListener('click', restart);
+
+/* ---------- Pixel envelope ---------- */
+const envBox = document.getElementById('env');
+const envC = document.getElementById('envc');
+const ec = envC.getContext('2d');
+const EW = 64, EH = 60;
+let envP = 0, envOpening = false;
+const ePix = ec.createImageData(EW, EH), e32 = new Uint32Array(ePix.data.buffer);
+const hex = h => { const n = parseInt(h.slice(1), 16); return pack(n >> 16, n >> 8 & 255, n & 255); };
+const EC = { out: hex('#4a2c14'), back: hex('#d9b878'), body: hex('#f1dca8'), side: hex('#e6c98a'), bot: hex('#f7e6bb'),
+  flap: hex('#ecd197'), flapIn: hex('#c9a35e'), paper: hex('#fffaf0'), line: hex('#d8c7a4'), red: hex('#d92b3a'), redL: hex('#ff6b78'),
+  gold: hex('#e7b443'), sun: hex('#ffd23c'), sunC: hex('#6b3d16') };
+function ep(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < EW && y < EH) e32[y * EW + x] = c; }
+function eRect(x0, y0, x1, y1, c) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) ep(x, y, c); }
+function eTri(ax, ay, bx, by, cx, cy, c) {
+  const x0 = Math.floor(Math.min(ax, bx, cx)), x1 = Math.ceil(Math.max(ax, bx, cx));
+  const y0 = Math.floor(Math.min(ay, by, cy)), y1 = Math.ceil(Math.max(ay, by, cy));
+  const s = (px_, py_, qx, qy, rx, ry) => (px_ - rx) * (qy - ry) - (qx - rx) * (py_ - ry);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const X = x + .5, Y = y + .5, d1 = s(X, Y, ax, ay, bx, by), d2 = s(X, Y, bx, by, cx, cy), d3 = s(X, Y, cx, cy, ax, ay);
+    if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) ep(x, y, c);
+  }
+}
+function eLine(x0, y0, x1, y1, c) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= n; i++) ep(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), c);
+}
+function heart(cx, cy) {
+  const H = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+  H.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') ep(cx - 3 + x, cy - 3 + y, (x < 3 && y < 2) ? EC.redL : EC.red); }));
+}
+function drawEnvelope(p) {
+  e32.fill(0);
+  const L = 4, R = 59, T = 24, B = 57, MX = 32;
+  const flapK = Math.min(1, p / 0.5);                       // 0 closed .. 1 fully open (pointing up)
+  const apexY = T + 20 - flapK * 40;                         // flips over the top edge
+  const letterK = clamp01((p - 0.45) / 0.55);
+  // back of the envelope
+  eRect(L, T, R, B, EC.back);
+  // open flap behind the letter
+  if (flapK >= 0.5) { eTri(L, T, R, T, MX, apexY, EC.flapIn); eLine(L, T, MX, apexY, EC.out); eLine(R, T, MX, apexY, EC.out); }
+  // letter rising out
+  if (letterK > 0) {
+    const ly = Math.round(T + 4 - letterK * 22);
+    eRect(L + 5, ly, R - 5, ly + 30, EC.paper);
+    eLine(L + 5, ly, R - 5, ly, EC.out); eLine(L + 5, ly, L + 5, ly + 30, EC.out); eLine(R - 5, ly, R - 5, ly + 30, EC.out);
+    // tiny pixel sunflower and text lines on the paper
+    const fx = MX, fy = ly + 7;
+    [[0,-3],[2,-2],[3,0],[2,2],[0,3],[-2,2],[-3,0],[-2,-2]].forEach(([dx,dy]) => { ep(fx+dx, fy+dy, EC.sun); ep(fx+dx*0.7, fy+dy*0.7, EC.sun); });
+    eRect(fx - 1, fy - 1, fx + 1, fy + 1, EC.sunC);
+    for (let i = 0; i < 3; i++) eLine(L + 10, ly + 14 + i * 3, R - 10 - (i === 2 ? 10 : 0), ly + 14 + i * 3, EC.line);
+  }
+  // front pocket
+  eTri(L, T, L, B, MX + 1, T + 17, EC.side);
+  eTri(R + 1, T, R + 1, B, MX, T + 17, EC.side);
+  eTri(L, B + 1, R + 1, B + 1, MX, T + 15, EC.bot);
+  eLine(L, B, MX, T + 15, EC.flapIn); eLine(R, B, MX, T + 15, EC.flapIn);
+  // closed / closing flap in front
+  if (flapK < 0.5) {
+    eTri(L, T, R + 1, T, MX, apexY, EC.flap);
+    eLine(L, T, MX, apexY, EC.out); eLine(R, T, MX, apexY, EC.out);
+    if (p < 0.12) heart(MX, Math.round(apexY) - 1);
+  }
+  // outline
+  eLine(L, T, R, T, EC.out); eLine(L, B, R, B, EC.out); eLine(L, T, L, B, EC.out); eLine(R, T, R, B, EC.out);
+  ec.putImageData(ePix, 0, 0);
+}
+function openEnvelope() {
+  if (envOpening) return;
+  envOpening = true; envBox.classList.add('opening');
+  const start = performance.now();
+  const step = now => {
+    const k = clamp01((now - start) / 1400);
+    envP = Math.round(k * 14) / 14;                          // stepped, pixel-style motion
+    drawEnvelope(envP);
+    if (k < 1) requestAnimationFrame(step);
+    else setTimeout(() => {
+      envBox.classList.remove('show', 'opening');
+      dim.classList.remove('deep');
+      card.classList.add('show'); again.classList.add('on');
+    }, 250);
+  };
+  requestAnimationFrame(step);
+}
+envBox.addEventListener('click', openEnvelope);
+envBox.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); } });
+drawEnvelope(0);
 
 let rz;
 window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layout, 150); });
